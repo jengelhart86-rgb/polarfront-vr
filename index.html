@@ -700,14 +700,15 @@ let chunks=[];const fr=new T.Frustum(),pm=new T.Matrix4();
 const cmi=new Float32Array(1024),cma=new Float32Array(1024),cbox=new T.Box3(),CW=64*CELL;
 function makeChunks(){for(let j=0;j<32;j++)for(let i=0;i<32;i++){let mi=1e9,ma=-1e9;for(let y=0;y<=64;y+=2)for(let x=0;x<=64;x+=2){const h=H[Math.min(N-1,j*64+y)*N+Math.min(N-1,i*64+x)];mi=Math.min(mi,h);ma=Math.max(ma,h)}cmi[j*32+i]=mi;cma[j*32+i]=ma}}
 // Region: geladene Kacheln fein, alles andere aus der Fernsicht; jenseits des Kartenrands gespiegelt
+const RINGE=new Map(),kRinge=R=>{let q=RINGE.get(R);if(!q){q=[];for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++)q.push([j,i]);q.sort((a,b)=>a[0]*a[0]+a[1]*a[1]-b[0]*b[0]-b[1]*b[1]);if(RINGE.size>24)RINGE.clear();RINGE.set(R,q)}return q};
 function cullReg(){const n=[0,0,0,0,0],p=cam.position,ci=Math.floor((p.x+HALF)/CW),cj=Math.floor((p.z+HALF)/CW),w0=RGN.weit||21000,nx=RNX*4,nz=RNZ*4,weit=clamp(w0+(p.y-500)*7,w0,w0+17000),R=Math.ceil(weit/CW);
-  for(let j=cj-R;j<=cj+R;j++)for(let i=ci-R;i<=ci+R;i++){if(RGN.offen===3?i>=nx-OFX*4:RGN.offen&&(i<-OFX*4||RGN.offen>1&&(j<-OFZ*4||i>=nx-OFX*4||j>=nz-OFZ*4)))continue;const bx=(i>>2)+OFX,bz=(j>>2)+OFZ,ex=(i&3)===3,ez=(j&3)===3,nah=rda(bx,bz)&&(!ex||rda(bx+1,bz))&&(!ez||rda(bx,bz+1))&&(!(ex&&ez)||rda(bx+1,bz+1));let mi,ma;
+  for(const[j_,i_]of kRinge(R)){const j=cj+j_,i=ci+i_;if(RGN.offen===3?i>=nx-OFX*4:RGN.offen&&(i<-OFX*4||RGN.offen>1&&(j<-OFZ*4||i>=nx-OFX*4||j>=nz-OFZ*4)))continue;const bx=(i>>2)+OFX,bz=(j>>2)+OFZ,ex=(i&3)===3,ez=(j&3)===3,nah=rda(bx,bz)&&(!ex||rda(bx+1,bz))&&(!ez||rda(bx,bz+1))&&(!(ex&&ez)||rda(bx+1,bz+1));let mi,ma;
     if(nah){const k=(j&31)*32+(i&31);mi=cmi[k];ma=cma[k]}else{let a=(((i+OFX*4)%(2*nx))+2*nx)%(2*nx),b=(((j+OFZ*4)%(2*nz))+2*nz)%(2*nz);if(a>=nx)a=2*nx-1-a;if(b>=nz)b=2*nz-1-b;mi=fmi[b*nx+a];ma=fma[b*nx+a]}
     if(ma<-3)continue;const x0=i*CW-HALF,z0=j*CW-HALF;cbox.min.set(x0,mi-70,z0);cbox.max.set(x0+CW,ma+10,z0+CW);const d=Math.hypot(Math.max(0,Math.abs(x0+CW/2-p.x)-CW/2),Math.max(0,Math.abs(z0+CW/2-p.z)-CW/2),p.y*.45);if(d>weit||!fr.intersectsBox(cbox))continue;
     const e=d/DT,l=Math.max(nah?0:2,e<900?0:e<2400?1:e<5600?2:e<11000?3:4);if(n[l]<10000)lods[l].at.setXY(n[l]++,i*64+(nah?0:.25),j*64)}
   lods.forEach((L,i)=>{L.g.instanceCount=n[i];L.at.needsUpdate=true})}
-function cullTerrain(){if(RGN){pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(pm);return cullReg()}pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(pm);const n=[0,0,0,0,0],p=cam.position,m=WD.mirror,R=m?26:17,ci=m?Math.floor((p.x+HALF)/CW):16,cj=m?Math.floor((p.z+HALF)/CW):16;
-  for(let j=cj-R;j<=cj+R;j++)for(let i=ci-R;i<=ci+R;i++){let a=i,b=j;if(m){a=((i%64)+64)%64;b=((j%64)+64)%64;if(a>31)a=63-a;if(b>31)b=63-b}else if(i<0||j<0||i>31||j>31)continue;const k=b*32+a;if(cma[k]<-3)continue;
+function cullTerrain(){if(RGN){pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(pm);return cullReg()}pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(pm);const n=[0,0,0,0,0],p=cam.position,m=WD.mirror,R=m?26:17,ci=Math.floor((p.x+HALF)/CW),cj=Math.floor((p.z+HALF)/CW);
+  for(const[j_,i_]of kRinge(m?R:Math.ceil(R+Math.min(32,Math.max(Math.abs(ci-16),Math.abs(cj-16)))))){const j=cj+j_,i=ci+i_;let a=i,b=j;if(m){a=((i%64)+64)%64;b=((j%64)+64)%64;if(a>31)a=63-a;if(b>31)b=63-b}else if(i<0||j<0||i>31||j>31)continue;const k=b*32+a;if(cma[k]<-3)continue;
     const x0=i*CW-HALF,z0=j*CW-HALF;cbox.min.set(x0,cmi[k]-70,z0);cbox.max.set(x0+CW,cma[k]+10,z0+CW);const d=Math.hypot(Math.max(0,Math.abs(x0+CW/2-p.x)-CW/2),Math.max(0,Math.abs(z0+CW/2-p.z)-CW/2),p.y*.45);if(d>21000||!fr.intersectsBox(cbox))continue;
     const e=d/DT,l=e<900?0:e<2400?1:e<5600?2:e<11000?3:4;if(n[l]<10000)lods[l].at.setXY(n[l]++,i*64,j*64)}
   lods.forEach((L,i)=>{L.g.instanceCount=n[i];L.at.needsUpdate=true})}
@@ -1551,7 +1552,7 @@ function meshB(S){for(const m of bMeshes){scene.remove(m.a,m.b);m.a.geometry.dis
   const t=L[0].t;bMeshes.push({a:mk(BG[t]),b:t==='dome'?null:mk(t==='house'?BG.hf:BG.box),nd:t==='house'?1500:2500,cx,cz,box:new T.Box3(V(cx-BT*.75,y0,cz-BT*.75),V(cx+BT*.75,y1,cz+BT*.75))})}}
 const E0=new Float32Array(0);
 // Detailfaktor: verkürzt die Entfernungen für feines Gelände und ausgearbeitete Häuser, wenn das Handy nicht nachkommt
-function cullB(){const p=cam.position;for(const m of bMeshes){const d=Math.hypot(m.cx-p.x,m.cz-p.z),v=d<BFAR+800&&fr.intersectsBox(m.box),n=!m.b||d<m.nd*DT;m.a.visible=v&&n;if(m.b)m.b.visible=v&&!n;if(v&&m.F){const e=Math.max(0,d-2000)*.0011/DT,f=e*e;let a=0,b=m.n;while(a<b){const k=a+b>>1;m.F[k]>=f?a=k+1:b=k}m.a.geometry.instanceCount=m.b.geometry.instanceCount=a}}for(const b of baseM)b.visible=Math.hypot(b.position.x-p.x,b.position.z-p.z)<9000}
+function cullB(){const p=cam.position;for(const m of bMeshes){const d=Math.hypot(m.cx-p.x,m.cz-p.z),v=d<BFAR+800&&fr.intersectsBox(m.box),n=!m.b||d<m.nd*DT;m.a.visible=v&&n;m.a.renderOrder=-50+Math.min(9,d/2500);if(m.b){m.b.visible=v&&!n;m.b.renderOrder=m.a.renderOrder}if(v&&m.F){const e=Math.max(0,d-2000)*.0011/DT,f=e*e;let a=0,b=m.n;while(a<b){const k=a+b>>1;m.F[k]>=f?a=k+1:b=k}m.a.geometry.instanceCount=m.b.geometry.instanceCount=a}}for(const b of baseM)b.visible=Math.hypot(b.position.x-p.x,b.position.z-p.z)<9000}
 /* Bauteile für Wahrzeichen */
 function beam(L,a,b,w,c){const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),l=d.length();L.push([box(w,w,l),c,new T.Matrix4().compose(V((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),new T.Quaternion().setFromUnitVectors(V(0,0,1),d.normalize()),V(1,1,1))])}
 function bridge(L,p,q,o){const dx=q[0]-p[0],dz=q[1]-p[1],len=Math.hypot(dx,dz),m=M4(p[0],0,p[1],0,Math.atan2(dx,dz),0),pt=(x,y,z)=>V(x,y,z).applyMatrix4(m).toArray(),add=(g,c,x,y,z)=>L.push([g,c,m.clone().multiply(M4(x,y,z))]),B=(a,b,w,c=o.c)=>beam(L,pt(...a),pt(...b),w,c),D=o.deck;
@@ -2384,9 +2385,17 @@ const BODEN=(()=>{let qM=null,mB=null,mV=null,sc=null,qc=null,an=false,sig='',tS
   let f=terMat.fragmentShader;const r=(a,b)=>{if(!f.includes(a))throw Error('Boden: '+a.slice(0,60));f=f.replace(a,b)};
   r('in vec3 wp;in float fa;out vec4 o;','precision highp float;in vec2 bq;vec3 wp;float fa;out vec4 o;uniform float uBd,uBf,uSl[64];uniform highp sampler2D uH;uniform sampler2D uFH;');
   r('  void main(){',`  void main(){{vec2 bl=(bq-vec2(${(-0).toFixed(1)}))/${RBM}.;}
-    wp=vec3(bq.x,0.,bq.y);{vec2 b=floor((bq-uBl.xy)/${RBM}.);ivec2 k=(ivec2(b)-ivec2(uBl.zw))&7;fa=uSl[k.y*8+k.x]==b.y*1024.+b.x?0.:1.;
+    wp=vec3(bq.x,0.,bq.y);
+#if REG
+    {vec2 b=floor((bq-uBl.xy)/${RBM}.);ivec2 k=(ivec2(b)-ivec2(uBl.zw))&7;fa=uSl[k.y*8+k.x]==b.y*1024.+b.x?0.:1.;
      if(fa<.5){vec2 g=(bq+${HALF}.)/${CELL}.;ivec2 i=ivec2(floor(g));g-=vec2(i);wp.y=mix(mix(texelFetch(uH,i&2047,0).r,texelFetch(uH,(i+ivec2(1,0))&2047,0).r,g.x),mix(texelFetch(uH,(i+ivec2(0,1))&2047,0).r,texelFetch(uH,(i+1)&2047,0).r,g.x),g.y);}
-     else{vec2 g=clamp((bq+uGeo.xy)/(2.*uGeo.xy)*uGeo.zw/8.-.5,vec2(0.),uGeo.zw/8.-1.01);ivec2 i=ivec2(g);g-=vec2(i);wp.y=mix(mix(texelFetch(uFH,i,0).r,texelFetch(uFH,i+ivec2(1,0),0).r,g.x),mix(texelFetch(uFH,i+ivec2(0,1),0).r,texelFetch(uFH,i+1,0).r,g.x),g.y);}}`);
+     else{vec2 g=clamp((bq+uGeo.xy)/(2.*uGeo.xy)*uGeo.zw/8.-.5,vec2(0.),uGeo.zw/8.-1.01);ivec2 i=ivec2(g);g-=vec2(i);wp.y=mix(mix(texelFetch(uFH,i,0).r,texelFetch(uFH,i+ivec2(1,0),0).r,g.x),mix(texelFetch(uFH,i+ivec2(0,1),0).r,texelFetch(uFH,i+1,0).r,g.x),g.y);}}
+#else
+    // kleine Karten: am Rand gespiegelt wie das Netz
+    fa=0.;{vec2 g=(bq+${HALF}.)/${CELL}.;ivec2 i=ivec2(floor(g));g-=vec2(i);ivec2 M=ivec2(${N}),A=((i%(2*M))+2*M)%(2*M),C=((i+1)%(2*M)+2*M)%(2*M);A=min(A,2*M-1-A);C=min(C,2*M-1-C);
+     wp.y=mix(mix(texelFetch(uH,A,0).r,texelFetch(uH,ivec2(C.x,A.y),0).r,g.x),mix(texelFetch(uH,ivec2(A.x,C.y),0).r,texelFetch(uH,C,0).r,g.x),g.y);}
+#endif
+`);
   r('uniform float uBd,','uniform vec4 uBl;uniform float uBd,');
   r('float dist=length(wp-cameraPosition);','float dist=uBd;');
   f=f.replace(/float fern=max\(step\(\.5,fa\),smoothstep\([^;]*?dist\)\)/,'float fern=uBf');
@@ -2394,7 +2403,7 @@ const BODEN=(()=>{let qM=null,mB=null,mV=null,sc=null,qc=null,an=false,sig='',tS
   // Wasser aus der Übersicht hängt vom Blick ab und kommt erst beim Zeichnen dazu
   {const i=f.indexOf('    // Flüsse und Seen, wo das gröbere Netz'),j=f.indexOf('\n#endif',i);if(i<0)throw Error('Boden: Wasser');f=f.slice(0,i)+f.slice(j+1)}
   // Waldmaske vor dem Abzug von Straßen
-  r('kr*=1.-max(sk,sb);','kr*=1.-max(sk,sb);float wM=max(fo,hek*.9)*(1.-max(sk,sb));');
+  r('kr*=1.-max(sk,sb);','kr*=1.-max(sk,sb);float wM=max(fo,hek*.9)*(1.-max(sk,sb))*step(.9,duenn);');
   r('o=vec4(TM(haze(cc,wp)),1.);}','o=vec4(sqrt(clamp(cc*.5,0.,1.)),wM);}');
   mB=new T.ShaderMaterial({glslVersion:T.GLSL3,depthTest:false,depthWrite:false,uniforms:{...terMat.uniforms,uBd:{value:0},uBf:{value:0},uSl:{value:slots},uBl:{value:new T.Vector4()},uBk:{value:new T.Vector4()}},defines:{...terMat.defines},
    vertexShader:'uniform vec4 uBk;out vec2 bq;void main(){bq=uBk.xy+(position.xy*.5+.5)*uBk.zw;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:f});
@@ -2446,7 +2455,7 @@ const BODEN=(()=>{let qM=null,mB=null,mV=null,sc=null,qc=null,an=false,sig='',tS
  return{fehler(){const o=[];for(const m of[mB,mV]){const gl=renderer.getContext(),p=renderer.properties.get(m).currentProgram;if(p){const q=p.program;for(const s of gl.getAttachedShaders(q)||[])o.push(gl.getShaderInfoLog(s));o.push(gl.getProgramInfoLog(q))}}return o.join('|').slice(0,1500)},ST,an:()=>an,tex(){const g=renderer.getContext(),o=[];for(const m of[mB,mV,terMat]){const p=renderer.properties.get(m).currentProgram;if(!p){o.push(0);continue}let n=0,k=[];for(let i=0;i<g.getProgramParameter(p.program,g.ACTIVE_UNIFORMS);i++){const u=g.getActiveUniform(p.program,i);if([g.SAMPLER_2D,g.SAMPLER_CUBE,g.SAMPLER_2D_ARRAY,36289].includes(u.type)){n+=u.size;k.push(u.name)}}o.push(n+':'+k.join())}return[g.getParameter(g.MAX_TEXTURE_IMAGE_UNITS),o]},mB:()=>mB,schmutzig(){for(const s of ST)s.alt=true},block(b){for(const s of ST)if(!s.f.includes(b)){s.f.push(b);if(s.f.length>160)s.f.shift()}},sicht(){if(!wM)return;const b=an&&!!wM.material.uniforms.w.value;wM.visible=b;sky.visible=!b;},
   aus(){an=false;if(terMat)tauschen(terMat);frei()},
   // alles auf einmal, beim Laden einer Karte
-  async voll(w,pc){if(!w.region||w.cal&&window.__ALLE===0){this.aus();return}try{if(!mB)bau();for(const m of[mB,mV]){m.defines={...terMat.defines};m.needsUpdate=true}await gew(w);for(const s of ST)if(!s.a){s.a=rtN(s.g);s.b=rtN(s.g);s.a.texture.generateMipmaps=s.b.texture.generateMipmaps=false;renderer.initTexture&&0}
+  async voll(w,pc){if(window.__ALLE===0){this.aus();return}try{if(!mB)bau();for(const m of[mB,mV]){m.defines={...terMat.defines};m.needsUpdate=true}await gew(w);for(const s of ST)if(!s.a){s.a=rtN(s.g);s.b=rtN(s.g);s.a.texture.generateMipmaps=s.b.texture.generateMipmaps=false;renderer.initTexture&&0}
     cam.position.copy(P.pos);sig=lage();for(const s of[ST[3],ST[2],ST[1],ST[0]]){s.z=ziel(s,nul);plan(s,true,7e5);while(s.z){schritt(s);await new Promise(r=>setTimeout(r,0))}s.alt=false}{const g=renderer.getContext(),q=renderer.properties.get(mB).currentProgram;if(q&&!g.getProgramParameter(q.program,g.LINK_STATUS))throw Error('Boden: '+g.getProgramInfoLog(q.program))}if(!wM)himBau();for(wI=0;wI<6;)himmel();an=true;tauschen(mV)}catch(e){console.warn(e);this.aus()}},
   takt(dt){if(!an)return;const p=cam.position;tS+=dt;if(tS>.5){tS=0;const l=lage();if(l!==sig){sig=l;wI=0;this.schmutzig()}}vel.copy(F).multiplyScalar(P.v||0);
    if(wI<6)return himmel();
@@ -4872,7 +4881,7 @@ function vrEingabe(dt,fr){let L=null,Re=null;for(const s of XRS.inputSources)if(
 let vlt=0,vz=0,vn2=0,vq=[];const kopf=V(),kq=new T.Quaternion(),nullP=V(),nullY=new T.Quaternion(),rq=new T.Quaternion(),aussen=new T.Quaternion();
 const MESS={n:0,s:0,z:0,cpu:0,kt:0,kn:0,l:[]};
 let MF=null,mfText='';const MFT=['Alles','Häuser','Bäume','Boden','Wasser','Cockpit','Bauwerke','Wolken','Rest'];
-function mfArt(o){if(o===rig||o.isLight||o.isCamera)return-1;if(o===trees.m||o.material===trees.m?.material||o.material?.defines?.EX)return 2;if(o===sea)return 4;if(o===bord||o===plane)return 5;if(o.renderOrder===-40)return 1;if(o.renderOrder===-20)return 3;if(o.renderOrder===-60||o===sky||o===hudM||o===markM||o===menuM||o===vig)return-1;const t=o.material?.type;if(t==='MeshStandardMaterial'||t==='MeshLambertMaterial')return 6;if(o.renderOrder===5||o===clouds||o===clouds?.m)return 7;return 8}
+function mfArt(o){if(o===rig||o.isLight||o.isCamera)return-1;if(o===trees.m||o.material===trees.m?.material||o.material?.defines?.EX)return 2;if(o===sea)return 4;if(o===bord||o===plane)return 5;if(o.renderOrder>=-50&&o.renderOrder<=-40)return 1;if(o.renderOrder===-20)return 3;if(o.renderOrder===-60||o===sky||o===hudM||o===markM||o===menuM||o===vig)return-1;const t=o.material?.type;if(t==='MeshStandardMaterial'||t==='MeshLambertMaterial')return 6;if(o.renderOrder===5||o===clouds||o===clouds?.m)return 7;return 8}
 function mfStart(){MF={i:0,t:0,n:0,s:0,e:[]};mfText='';const[x,z]=RGN?RGN.g(49.41,8.69):[P.pos.x,P.pos.z];MF.x=x;MF.z=z}
 function mfBild(raw){const m=MF;if(!m||S!=='fly')return null;m.t+=raw;if(m.t>1.2&&raw>0&&raw<.5){m.n++;m.s+=raw}if(m.t>4.2){m.e.push(m.s/Math.max(1,m.n)*1000);m.t=m.n=m.s=0;if(++m.i>=MFT.length){const a=m.e[0];mfText='Messflug: alles '+a.toFixed(1).replace('.',',')+' ms; ohne '+m.e.slice(1).map((v,i)=>MFT[i+1]+' '+v.toFixed(1).replace('.',',')).join(', ')+' (Detail '+DT.toFixed(2)+')';MF=null;$('note').textContent=mfText;setTimeout(()=>XRS?.end(),300);return null}}
  const w=[];if(m.i)for(const o of scene.children)if(o.visible&&mfArt(o)===m.i){o.visible=false;w.push(o)}return w}
