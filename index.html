@@ -154,6 +154,10 @@ h1{margin:0;font-size:clamp(50px,15vw,96px);font-weight:800;line-height:.92}
 </div>
 <div id="load"><strong style="font-size:26px;padding:0 24px">Polarfront</strong><span style="padding:0 30px;max-width:26em">Die Welt entsteht.</span><div><i></i></div></div>
 
+<script>
+// Fehler beim Start sichtbar machen, statt auf dem Ladebild stehen zu bleiben
+addEventListener('error',e=>{const l=document.getElementById('load');if(!l||l.hidden||l.dataset.f||e.target&&e.target.tagName==='LINK')return;l.dataset.f=1;const netz=e.target&&e.target.tagName==='SCRIPT';l.innerHTML='<strong style="font-size:22px">Das Spiel konnte nicht starten</strong><span style="padding:0 30px;max-width:26em"></span><button style="padding:14px 24px;background:#ff5a4d;color:#1d0503;border-radius:10px;margin:auto">Neu laden</button>';l.querySelector('span').textContent=netz?'Ein Teil des Spiels wurde nicht geladen. Prüfe die Verbindung.':/WebGL|^Script error/i.test(e.message||'')?'Die 3D-Grafik steht gerade nicht bereit. Schließe andere Tabs mit dem Spiel und lade neu.':'Fehler: '+(e.message||'unbekannt');l.querySelector('button').onclick=()=>location.reload()},true);
+</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script>
 {
