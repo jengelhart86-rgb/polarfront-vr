@@ -747,7 +747,7 @@ function buildSky(){
     if(r.y<0.)c=mix(c,vec3(.10,.15,.19)*uTag.w,smoothstep(0.,-.12,r.y));
     if(uNeb.z>1e-5){float h=cameraPosition.y-uNeb.x,o=r.y>=0.?(h<0.?uNeb.y-h:uNeb.y*exp(-h/uNeb.y)):(h<0.?200.:200.+uNeb.y);c=mix(c,nebF(r),(1.-exp(-uNeb.z*o/max(abs(r.y),.012)))*(r.y>=0.?nebO(cameraPosition.xz):nebO(cameraPosition.xz+r.xz/max(-r.y,.02)*max(h,0.))));}
     gl_FragColor=vec4(TM(c),1.);}`}));
-  sky.frustumCulled=false;sky.renderOrder=-10;scene.add(sky);
+  sky.frustumCulled=false;sky.renderOrder=-200;scene.add(sky);
   const g=new T.RingGeometry(1,46000,72,26);g.rotateX(-Math.PI/2);{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z)/46000,k=r*r;p.setX(i,x*k);p.setZ(i,z*k)}}
   sea=new T.Mesh(g,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...SU,uN:{value:texN},uS:{value:texS},uT:{value:texT},uTime,uDeep,uShal,uReg,uBrand,uGeo,uH:{value:texH},uBoS,uSpW,uSpH},defines:{SP:0,REG:0},
   vertexShader:`varying vec3 wp;void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;float d=distance(w.xyz,cameraPosition)/10000.;w.y-=min(d*d*1.6,2.2);gl_Position=projectionMatrix*viewMatrix*w;}`,
