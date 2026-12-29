@@ -301,7 +301,7 @@ const uShadow={value:new T.Vector4(0,-999,0,0)};
 const lods=[];let terMat;
 const uWh={value:9};
 function buildTerrain(){
-  terMat=new T.ShaderMaterial({glslVersion:T.GLSL3,side:T.DoubleSide,uniforms:{uH:{value:texH},uT:{value:texT},uN:{value:texN},uS:{value:texS},uD:{value:texD},uRo,uFH,uFC,uWa,uFe,uFi,uFh,uFl,uG,uWR,uTA,uTB,uNad,uWh,uGeo,uKap,...SU,uShadow,uTime,uReg,uBoS,uSpW,uSpH,uSk,uSn},defines:{SP:0,HF:0,BIO:0,OSM:0,REG:0,CAL:0},
+  terMat=new T.ShaderMaterial({glslVersion:T.GLSL3,side:T.DoubleSide,uniforms:{uH:{value:texH},uT:{value:texT},uN:{value:texN},uS:{value:texS},uD:{value:texD},uRo,uFH,uFC,uWa,uFe,uFi,uFh,uFl,uG,uWR,uTA,uTB,uNad,uWh,uGeo,uKap,...SU,uShadow,uTime,uReg,uBoS,uSpW,uSpH,uSk,uSn,uU1,uU2,uUe,uDeep,uShal},defines:{SP:0,HF:0,BIO:0,OSM:0,REG:0,CAL:0},
   vertexShader:`precision highp sampler2D;in vec2 org;uniform sampler2D uH,uFH,uT,uFC;uniform float uWR,uWh;uniform vec4 uGeo;out vec3 wp;out float fa;
   float heb(vec3 p,float w){return smoothstep(.72,.98,w)*uWh*smoothstep(uWR*.72,uWR*1.02,distance(p,cameraPosition));}
 #if REG
@@ -314,7 +314,7 @@ function buildTerrain(){
     wp=vec3((org.x+position.x)*${CELL}.-${HALF}.,h,(org.y+position.z)*${CELL}.-${HALF}.);if(wp.y<0.){float q=distance(wp.xz,cameraPosition.xz)*.0001;q=max(q,cameraPosition.y*.0001);wp.y-=min(1.,-wp.y)*min(q*q*22.,30.);}wp.y+=heb(wp,textureLod(uT,(vec2(c)+.5)/2048.,3.5).a);
     gl_Position=projectionMatrix*viewMatrix*vec4(wp-vec3(0.,position.y*70.,0.),1.);}
 #endif`,
-  fragmentShader:`in vec3 wp;in float fa;out vec4 o;uniform sampler2D uFC;float strand=0.;
+  fragmentShader:`in vec3 wp;in float fa;out vec4 o;uniform sampler2D uFC,uU1,uU2;uniform float uUe;uniform vec3 uDeep,uShal;float strand=0.;
 #if CAL>=2||ALP==1
 uniform sampler2D uKap;
 #endif
@@ -325,6 +325,10 @@ ${SPG}
     vec2 uv=(wp.xz+${HALF}.)/${N*CELL}.+${.5/N};vec4 t=texture(uT,uv);vec4 tS=texture(uS,uv);
 #if REG
     {vec4 f=texture(uFC,(wp.xz+uGeo.xy)/(2.*uGeo.xy));if(fa>.5){t=vec4(f.rg,1.,f.b);tS=vec4(.55,f.a,0.,.62);}}
+#endif
+    vec4 qA=vec4(0.),qB=vec4(0.);bool ub=false;
+#if REG&&CAL==0
+    ub=fa>.5&&uUe>.5;if(ub){vec2 gu=(wp.xz+uGeo.xy)/(2.*uGeo.xy);qA=texture(uU1,gu);t.a=qA.b;if(uUe>1.5){qB=texture(uU2,gu);tS.g=qB.b*smoothstep(.07,.10,qB.b);}}
 #endif
     float sp=tS.g,flw=tS.b,cav=tS.a;
     vec2 n2=t.rg*2.-1.;
@@ -401,6 +405,7 @@ al=mix(al,vec3(.62,.50,.15),ln(sp-.985,.012)*near*0.);bump=.8;
      f=vec3(.045,.080,.018)+fq.b*vec3(.085,.010,.040)+fq.a*vec3(.190,.170,.100);f*=(.74+.52*a.g)*(.84+.32*b.g);f*=mix(1.,.86+.28*u2.r,mid);
      fe.a=ka==2?1.:0.;gas=ka==1?1.:0.;}
 #endif
+    if(ub&&uUe>1.5){f=vec3(.045,.080,.018)+qB.r*vec3(.085,.010,.040)+qB.g*vec3(.190,.170,.100);f*=(.74+.52*a.g)*(.84+.32*b.g);fe.a=0.;gas=0.;fi=vec4(0.,0.,.3,1.);}
     hek=fe.a*(1.-smoothstep(.18,.25,sp));
     {float an=fi.r*3.14159265,qu=dot(wp.xz,vec2(-sin(an),cos(an))),lg=dot(wp.xz,vec2(cos(an),sin(an))),sw=mix(1.1,2.2,fi.b),fw=fwidth(qu)/sw,rs=(1.-smoothstep(.16,.5,fw))*smoothstep(.10,.2,fi.a)*step(.1,fi.g);
      float ri=sin(qu*6.2832/sw+(u2.r-.5)*1.2),st=texture(uN,vec2(qu/7.,lg/120.)).g;f*=1.+rs*ri*mix(.08,.24,fi.g);f*=.91+.18*mix(.5,st,exp(-dist/2500.)*step(.1,fi.g));
@@ -565,7 +570,7 @@ al=mix(al,vec3(.62,.50,.15),ln(sp-.985,.012)*near*0.);bump=.8;
      float bo=smoothstep(-1.7-pm,-1.7+pm,e)*(1.-smoothstep(-pm,pm,e))*(1.-smoothstep(.7,2.2,pm));
      as=mix(as,mix(vec3(.262,.230,.162),vec3(.165,.160,.090),smoothstep(.42,.68,b.g*.5+u2.r*.5)*.65)*(.80+.40*c.r),weg);k=mix(k,smoothstep(-.4-pm*.8,1.9+pm*.8,e)*.92,weg);
      al=mix(al,vec3(.33,.32,.295),bo*str*step(fa,.5)*.9*(1.-sb));sb=max(sb,bo*str*step(fa,.5));
-     sk=clamp(k,0.,1.)*step(fa,.5);lq=q*step(fa,.5);al=mix(al,as,sk);asf=sk*str;}
+     sk=clamp(k,0.,1.)*step(fa,.5)+(ub?min(1.,qA.g*1.35):0.);lq=q*step(fa,.5);if(ub)as=mix(mix(vec3(.225,.205,.150),vec3(.165,.160,.090),smoothstep(.42,.68,b.g*.5+u2.r*.5)*.5),vec3(.075,.077,.080),smoothstep(.45,.80,qA.g));al=mix(al,as,sk);asf=sk*str;}
 #endif
 al=mix(al,vec3(.18,.17,.12),(1.-smoothstep(1.2,3.,h))*.6*(1.-max(sk,sb))*(1.-strand));
 #if CAL!=3
@@ -673,6 +678,11 @@ al=mix(al,vec3(.18,.17,.12),(1.-smoothstep(1.2,3.,h))*.6*(1.-max(sk,sb))*(1.-str
      if(lk>.05&&dist<9000.){vec3 rs=reflect(-vd,normalize(vec3((c.g-.5)*.016,1.,(c.b-.5)*.016)));rs.y=abs(rs.y);him=mix(spiegel(wp+vec3(0.,.3,0.),rs,him,fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00583))))),him,smoothstep(6000.,9000.,dist));}
 #endif
      cc=mix(cc,vec3(.012,.034,.038)+him*(.05+.75*pow(1.-max(vd.y,0.),4.)),lk);}
+#endif
+#if REG&&CAL==0
+    // Flüsse und Seen, wo das gröbere Netz sie zudeckt oder der Block noch fehlt
+    if(uUe>.5&&(dist>450.||fa>.5)){float g=texture(uU1,(wp.xz+uGeo.xy)/(2.*uGeo.xy)).r,w=clamp((g-.42)/max(fwidth(g)*1.2,.10)+.5,0.,1.)*(fa>.5?1.:smoothstep(450.,1000.,dist));
+     if(w>.01){vec3 v=(wp-cameraPosition)/dist,r=normalize(vec3(v.x,abs(v.y)+.10,v.z));cc=mix(cc,mix(mix(mix(uShal,uDeep,.3)*.88,uDeep,.25)*1.1*(1.-.5*uWol.x),skyCol(r)*.80,min(.02+.80*pow(1.-clamp(-v.y,0.,1.),5.),.62)),w);}}
 #endif
     o=vec4(TM(haze(cc,wp)),1.);}
 `});
@@ -2132,6 +2142,9 @@ const fernH=(x,z)=>{if(RGN.offen>1&&(RGN.offen===3?x>RNX*RBM/2:Math.abs(x)>RNX*R
 function rH(A,x,z){const f=(x+HALF)/CELL,g=(z+HALF)/CELL,i=Math.floor(f),j=Math.floor(g);if(!zda(i,j)||!zda(i+1,j+1)||!zda(i+1,j)||!zda(i,j+1))return fernH(x,z);const u=f-i,v=g-j,a=i&2047,b=(j&2047)*N,c=(i+1)&2047,d=((j+1)&2047)*N;return(A[b+a]*(1-u)+A[b+c]*u)*(1-v)+(A[d+a]*(1-u)+A[d+c]*u)*v}
 const RFs={};
 async function bodenTex(d){const b=await(await fetch(d+'boden.webp')).blob(),u=URL.createObjectURL(b);try{const i=await new Promise((a,f)=>{const i=new Image();i.onload=()=>a(i);i.onerror=f;i.src=u}),c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0);const t=new T.CanvasTexture(c);t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;return t}finally{URL.revokeObjectURL(u)}}
+const uU1={value:null},uU2={value:null},uUe={value:0},UEB2=true;let uebT=null;
+const u565=async n=>{const a=await fetch(n);if(!a.ok)throw Error(n+' '+a.status);const i=await createImageBitmap(await a.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),gl=renderer.getContext(),t=new T.Texture(),x=gl.createTexture(),st=renderer.state;st.activeTexture(gl.TEXTURE0);st.bindTexture(gl.TEXTURE_2D,x);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB565,gl.RGB,gl.UNSIGNED_SHORT_5_6_5,i);gl.generateMipmap(gl.TEXTURE_2D);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.MIRRORED_REPEAT],[gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);st.unbindTexture();i.close?.();const p=renderer.properties.get(t);p.__webglInit=true;p.__webglTexture=x;return t};
+async function ueb(w){uUe.value=0;if(w.id!=='region')return;try{uebT??=await Promise.all(['region/ueb1.webp',...UEB2?['region/ueb2.webp']:[]].map(u565));uU1.value=uebT[0];uU2.value=uebT[1]||uebT[0];if(WD===w||UEB2)uUe.value=UEB2?2:1}catch(e){console.warn('Übersicht',e)}}
 async function rFern(w){rMass(w);if(RFs[w.id]){RF=RFs[w.id];return rGrob()}const r=await fetch((w.dir||'region/')+'fern.json');if(!r.ok)throw Error('fern '+r.status);const d=(await r.json())[0],b=Uint8Array.from(atob(d.z),c=>c.charCodeAt(0));d.z=null;const q=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),W=RFW,Hh=RFH,M=W*Hh,F=new Float32Array(M),C=new Uint8Array(M*4);
  let c0=0;for(let j=0;j<Hh;j++){let v=c0;for(let i=0;i<W;i++){const k=j*W+i;v+=(q[k]|q[M+k]<<8)<<16>>16;if(!i)c0=v;F[k]=v/2}}
  for(let j=0;j<Hh;j++)for(let i=0;i<W;i++){const k=j*W+i,dx=F[j*W+Math.min(W-1,i+1)]-F[j*W+Math.max(0,i-1)],dy=F[Math.min(Hh-1,j+1)*W+i]-F[Math.max(0,j-1)*W+i],l=Math.hypot(dx,192,dy);C[k*4]=(-dx/l*.5+.5)*254;C[k*4+1]=(-dy/l*.5+.5)*254;C[k*4+2]=q[2*M+k]*17;C[k*4+3]=q[3*M+k]*1.02}
@@ -2369,7 +2382,7 @@ const BODEN=(()=>{let qM=null,mB=null,mV=null,sc=null,qc=null,an=false,sig='',tS
  function bau(){
   sc=new T.Scene();qc=new T.Camera();
   let f=terMat.fragmentShader;const r=(a,b)=>{if(!f.includes(a))throw Error('Boden: '+a.slice(0,60));f=f.replace(a,b)};
-  r('in vec3 wp;in float fa;out vec4 o;','precision highp float;in vec2 bq;vec3 wp;float fa;out vec4 o;uniform float uBd,uBf,uSl[64];uniform highp sampler2D uH;uniform sampler2D uFH,uU1,uU2;uniform float uUe;');
+  r('in vec3 wp;in float fa;out vec4 o;','precision highp float;in vec2 bq;vec3 wp;float fa;out vec4 o;uniform float uBd,uBf,uSl[64];uniform highp sampler2D uH;uniform sampler2D uFH;');
   r('  void main(){',`  void main(){{vec2 bl=(bq-vec2(${(-0).toFixed(1)}))/${RBM}.;}
     wp=vec3(bq.x,0.,bq.y);{vec2 b=floor((bq-uBl.xy)/${RBM}.);ivec2 k=(ivec2(b)-ivec2(uBl.zw))&7;fa=uSl[k.y*8+k.x]==b.y*1024.+b.x?0.:1.;
      if(fa<.5){vec2 g=(bq+${HALF}.)/${CELL}.;ivec2 i=ivec2(floor(g));g-=vec2(i);wp.y=mix(mix(texelFetch(uH,i&2047,0).r,texelFetch(uH,(i+ivec2(1,0))&2047,0).r,g.x),mix(texelFetch(uH,(i+ivec2(0,1))&2047,0).r,texelFetch(uH,(i+1)&2047,0).r,g.x),g.y);}
@@ -2377,18 +2390,17 @@ const BODEN=(()=>{let qM=null,mB=null,mV=null,sc=null,qc=null,an=false,sig='',tS
   r('uniform float uBd,','uniform vec4 uBl;uniform float uBd,');
   r('float dist=length(wp-cameraPosition);','float dist=uBd;');
   f=f.replace(/float fern=max\(step\(\.5,fa\),smoothstep\([^;]*?dist\)\)/,'float fern=uBf');
-  f=f.replace('uTime*.0006','0.').replace('if(uShadow.w>0.)','if(false)').replace('normalize(cameraPosition-wp)','vec3(0.,1.,0.)').replace(/cc\+=al\*spot\(wp,nn\);/,'');
-  r('float sp=tS.g,flw=tS.b,cav=tS.a;','vec4 qA=vec4(0.),qB=vec4(0.);bool ub=fa>.5&&uUe>.5;if(ub){vec2 gu=(wp.xz+uGeo.xy)/(2.*uGeo.xy);qA=texture(uU1,gu);qB=texture(uU2,gu);t.a=qA.b;tS.g=qB.b*smoothstep(.07,.10,qB.b);}float sp=tS.g,flw=tS.b,cav=tS.a;');
-  r('    hek=fe.a*(1.-smoothstep(.18,.25,sp));','    if(ub){f=vec3(.045,.080,.018)+qB.r*vec3(.085,.010,.040)+qB.g*vec3(.190,.170,.100);f*=(.74+.52*a.g)*(.84+.32*b.g);fe.a=0.;gas=0.;fi=vec4(0.,0.,.3,1.);}\n    hek=fe.a*(1.-smoothstep(.18,.25,sp));');
-  r('sk=clamp(k,0.,1.)*step(fa,.5);lq=q*step(fa,.5);al=mix(al,as,sk);','sk=clamp(k,0.,1.)*step(fa,.5)+(ub?min(1.,qA.g*1.35):0.);lq=q*step(fa,.5);if(ub)as=mix(mix(vec3(.225,.205,.150),vec3(.165,.160,.090),smoothstep(.42,.68,b.g*.5+u2.r*.5)*.5),vec3(.075,.077,.080),smoothstep(.45,.80,qA.g));al=mix(al,as,sk);');
+  f=f.replace('(.05+.75*pow(1.-max(vd.y,0.),4.))','.45');f=f.replace('uTime*.0006','0.').replace('if(uShadow.w>0.)','if(false)').replace('normalize(cameraPosition-wp)','vec3(0.,1.,0.)').replace(/cc\+=al\*spot\(wp,nn\);/,'');
+  // Wasser aus der Übersicht hängt vom Blick ab und kommt erst beim Zeichnen dazu
+  {const i=f.indexOf('    // Flüsse und Seen, wo das gröbere Netz'),j=f.indexOf('\n#endif',i);if(i<0)throw Error('Boden: Wasser');f=f.slice(0,i)+f.slice(j+1)}
   // Waldmaske vor dem Abzug von Straßen
   r('kr*=1.-max(sk,sb);','kr*=1.-max(sk,sb);float wM=max(fo,hek*.9)*(1.-max(sk,sb));');
   r('o=vec4(TM(haze(cc,wp)),1.);}','o=vec4(sqrt(clamp(cc*.5,0.,1.)),wM);}');
-  mB=new T.ShaderMaterial({glslVersion:T.GLSL3,depthTest:false,depthWrite:false,uniforms:{...terMat.uniforms,uBd:{value:0},uBf:{value:0},uSl:{value:slots},uBl:{value:new T.Vector4()},uU1:{value:null},uU2:{value:null},uUe:{value:0},uBk:{value:new T.Vector4()}},defines:{...terMat.defines},
+  mB=new T.ShaderMaterial({glslVersion:T.GLSL3,depthTest:false,depthWrite:false,uniforms:{...terMat.uniforms,uBd:{value:0},uBf:{value:0},uSl:{value:slots},uBl:{value:new T.Vector4()},uBk:{value:new T.Vector4()}},defines:{...terMat.defines},
    vertexShader:'uniform vec4 uBk;out vec2 bq;void main(){bq=uBk.xy+(position.xy*.5+.5)*uBk.zw;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:f});
   qM=new T.Mesh(new T.PlaneGeometry(2,2),mB);qM.frustumCulled=false;sc.add(qM);kM=new T.ShaderMaterial({glslVersion:T.GLSL3,depthTest:false,depthWrite:false,uniforms:{t:{value:null},v:{value:new T.Vector2()}},vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'precision highp float;out vec4 o;uniform sampler2D t;uniform vec2 v;void main(){ivec2 p=ivec2(gl_FragCoord.xy)+ivec2(v),g=textureSize(t,0);if(p.x<0||p.y<0||p.x>=g.x||p.y>=g.y)discard;o=texelFetch(t,p,0);}'});
   mV=new T.ShaderMaterial({glslVersion:T.GLSL3,side:T.DoubleSide,vertexShader:terMat.vertexShader,defines:{...terMat.defines},
-   uniforms:{...terMat.uniforms,uB0:{value:null},uB1:{value:null},uB2:{value:null},uB3:{value:null},uQ3:{value:ST[3].q},uQ0:{value:ST[0].q},uQ1:{value:ST[1].q},uQ2:{value:ST[2].q},uGw:{value:null},uGa:{value:0},uDeep,uShal},
+   uniforms:{...terMat.uniforms,uB0:{value:null},uB1:{value:null},uB2:{value:null},uB3:{value:null},uQ3:{value:ST[3].q},uQ0:{value:ST[0].q},uQ1:{value:ST[1].q},uQ2:{value:ST[2].q},uGw:{value:null},uGa:{value:0}},
    fragmentShader:`precision highp float;in vec3 wp;in float fa;out vec4 o;uniform sampler2D uB0,uB1,uB2,uB3,uG,uWa,uT;uniform vec4 uQ0,uQ1,uQ2,uQ3,uShadow;uniform vec3 uTA,uTB,uDeep,uShal;uniform vec4 uGeo;uniform sampler2D uGw;uniform float uWR,uNad,uGa;${GL_SKY}
    float rand(vec2 q,float a){vec2 e=abs(q);return 1.-smoothstep(a,.492,max(e.x,e.y));}
    void main(){float d=length(wp-cameraPosition);vec2 q0=(wp.xz-uQ0.xy)*uQ0.z,q1=(wp.xz-uQ1.xy)*uQ1.z,q2=(wp.xz-uQ2.xy)*uQ2.z,q3=(wp.xz-uQ3.xy)*uQ3.z;
@@ -2422,10 +2434,7 @@ const BODEN=(()=>{let qM=null,mB=null,mV=null,sc=null,qc=null,an=false,sig='',tS
   const a=s.a;s.a=s.b;s.b=a;s.q.set(s.z.x,s.z.y,1/s.w,1);s.z=null;mV.uniforms['uB'+ST.indexOf(s)].value=s.a.texture;mV.uniforms['uQ'+ST.indexOf(s)].value=s.q}
  const ziel=(s,v)=>{const p=cam.position,r=s.w/s.g*64,m=Math.min(1,s.w*.27/Math.max(1,Math.hypot(v.x,v.z)*(s===ST[0]?.6:3))),k=s===ST[3]?0:(s===ST[0]?.6:3)*m;return{x:Math.round((p.x+v.x*k)/r)*r,y:Math.round((p.z+v.z*k)/r)*r}};
  const nul=V(),vel=V();
- // Übersichtskarten der Region, 24 m je Punkt: Wasser, Straße, Wald | Feldton, Feldhelligkeit, Ort. Als 16-Bit-Texturen, das spart Speicher
- let gwT=null;
- const u565=async n=>{const i=await createImageBitmap(await(await fetch(n)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),gl=renderer.getContext(),t=new T.Texture(),x=gl.createTexture(),st=renderer.state;st.activeTexture(gl.TEXTURE0);st.bindTexture(gl.TEXTURE_2D,x);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB565,gl.RGB,gl.UNSIGNED_SHORT_5_6_5,i);gl.generateMipmap(gl.TEXTURE_2D);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.MIRRORED_REPEAT],[gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);st.unbindTexture();i.close?.();const p=renderer.properties.get(t);p.__webglInit=true;p.__webglTexture=x;return t};
- async function gew(w){const U=mV.uniforms,B=mB.uniforms;U.uGa.value=B.uUe.value=0;if(w.id!=='region')return;try{gwT??=await Promise.all([u565('region/ueb1.webp'),u565('region/ueb2.webp')]);U.uGw.value=B.uU1.value=gwT[0];B.uU2.value=gwT[1];U.uGa.value=B.uUe.value=1}catch(e){console.warn('Übersicht',e)}}
+ async function gew(w){const U=mV.uniforms;await ueb(w);U.uGw.value=uU1.value;U.uGa.value=uUe.value>0?1:0}
  const lage=()=>{const f=v=>Math.round(v*24),c=u=>u.value.toArray().map(f);return[...c(uSun),...c(SU.uSunC),...c(SU.uAmb),...c(SU.uSchn),...c(SU.uTag),f(SU.uWol.value.w),f(SU.uWol.value.x)].join()};
  // Himmel als Würfelbild, eine Seite je Bild
  let wA=null,wB=null,wK=null,wS=null,wM=null,wI=6;
@@ -2434,11 +2443,11 @@ const BODEN=(()=>{let qM=null,mB=null,mV=null,sc=null,qc=null,an=false,sig='',tS
  const seite=i=>{const R=renderer,x=R.xr.enabled,t=R.getRenderTarget(),pa=sky.parent,tm=R.toneMapping,vi=sky.visible;R.xr.enabled=false;sky.visible=true;wS.add(sky);const sp=sky.position.clone();sky.position.set(0,0,0);sky.updateMatrixWorld(true);wK.updateMatrixWorld(true);R.setRenderTarget(wB,i);R.render(wS,wK.children[i]);R.setRenderTarget(t);sky.position.copy(sp);pa?.add(sky);sky.visible=vi;R.xr.enabled=x};
  const himmel=()=>{seite(wI++);if(wI===6){const a=wA;wA=wB;wB=a;wM.material.uniforms.w.value=wA.texture}};
  const tauschen=m=>{for(const L of lods)L.m.material=m};
- return{fehler(){const o=[];for(const m of[mB,mV]){const gl=renderer.getContext(),p=renderer.properties.get(m).currentProgram;if(p){const q=p.program;for(const s of gl.getAttachedShaders(q)||[])o.push(gl.getShaderInfoLog(s));o.push(gl.getProgramInfoLog(q))}}return o.join('|').slice(0,1500)},ST,an:()=>an,mB:()=>mB,schmutzig(){for(const s of ST)s.alt=true},block(b){for(const s of ST)if(!s.f.includes(b)){s.f.push(b);if(s.f.length>160)s.f.shift()}},sicht(){if(!wM)return;const b=an&&!!wM.material.uniforms.w.value;wM.visible=b;sky.visible=!b;},
+ return{fehler(){const o=[];for(const m of[mB,mV]){const gl=renderer.getContext(),p=renderer.properties.get(m).currentProgram;if(p){const q=p.program;for(const s of gl.getAttachedShaders(q)||[])o.push(gl.getShaderInfoLog(s));o.push(gl.getProgramInfoLog(q))}}return o.join('|').slice(0,1500)},ST,an:()=>an,tex(){const g=renderer.getContext(),o=[];for(const m of[mB,mV,terMat]){const p=renderer.properties.get(m).currentProgram;if(!p){o.push(0);continue}let n=0,k=[];for(let i=0;i<g.getProgramParameter(p.program,g.ACTIVE_UNIFORMS);i++){const u=g.getActiveUniform(p.program,i);if([g.SAMPLER_2D,g.SAMPLER_CUBE,g.SAMPLER_2D_ARRAY,36289].includes(u.type)){n+=u.size;k.push(u.name)}}o.push(n+':'+k.join())}return[g.getParameter(g.MAX_TEXTURE_IMAGE_UNITS),o]},mB:()=>mB,schmutzig(){for(const s of ST)s.alt=true},block(b){for(const s of ST)if(!s.f.includes(b)){s.f.push(b);if(s.f.length>160)s.f.shift()}},sicht(){if(!wM)return;const b=an&&!!wM.material.uniforms.w.value;wM.visible=b;sky.visible=!b;},
   aus(){an=false;if(terMat)tauschen(terMat);frei()},
   // alles auf einmal, beim Laden einer Karte
-  async voll(w,pc){if(!w.region||w.cal){this.aus();return}try{if(!mB)bau();for(const m of[mB,mV]){m.defines={...terMat.defines};m.needsUpdate=true}await gew(w);for(const s of ST)if(!s.a){s.a=rtN(s.g);s.b=rtN(s.g);s.a.texture.generateMipmaps=s.b.texture.generateMipmaps=false;renderer.initTexture&&0}
-    cam.position.copy(P.pos);sig=lage();for(const s of[ST[3],ST[2],ST[1],ST[0]]){s.z=ziel(s,nul);plan(s,true,7e5);while(s.z){schritt(s);await new Promise(r=>setTimeout(r,0))}s.alt=false}if(!wM)himBau();for(wI=0;wI<6;)himmel();an=true;tauschen(mV)}catch(e){console.warn(e);this.aus()}},
+  async voll(w,pc){if(!w.region||w.cal&&window.__ALLE===0){this.aus();return}try{if(!mB)bau();for(const m of[mB,mV]){m.defines={...terMat.defines};m.needsUpdate=true}await gew(w);for(const s of ST)if(!s.a){s.a=rtN(s.g);s.b=rtN(s.g);s.a.texture.generateMipmaps=s.b.texture.generateMipmaps=false;renderer.initTexture&&0}
+    cam.position.copy(P.pos);sig=lage();for(const s of[ST[3],ST[2],ST[1],ST[0]]){s.z=ziel(s,nul);plan(s,true,7e5);while(s.z){schritt(s);await new Promise(r=>setTimeout(r,0))}s.alt=false}{const g=renderer.getContext(),q=renderer.properties.get(mB).currentProgram;if(q&&!g.getProgramParameter(q.program,g.LINK_STATUS))throw Error('Boden: '+g.getProgramInfoLog(q.program))}if(!wM)himBau();for(wI=0;wI<6;)himmel();an=true;tauschen(mV)}catch(e){console.warn(e);this.aus()}},
   takt(dt){if(!an)return;const p=cam.position;tS+=dt;if(tS>.5){tS=0;const l=lage();if(l!==sig){sig=l;wI=0;this.schmutzig()}}vel.copy(F).multiplyScalar(P.v||0);
    if(wI<6)return himmel();
    // je Bild ein Stück; bei hohem Tempo ohne die feinste Stufe, sonst käme sie nie hinterher und hielte die anderen auf
