@@ -478,7 +478,7 @@ al=mix(al,vec3(.62,.50,.15),ln(sp-.985,.012)*near*0.);bump=.8;
 #endif
      al=mix(al,G,clamp(ge,0.,1.));al=mix(al,wie*.95,smoothstep(.52,.68,b.b*.5+c.b*.5)*fz*(1.-smoothstep(.30,.42,steep))*(1.-smoothstep(1900.,2500.,h+240.))*.0);al=mix(al,D,fz);hek*=1.-max(fz,clamp(ge,0.,1.));
      float ei=smoothstep(.40,.60,bk.b+rn*.7)*(1.-smoothstep(.34,.5,steep)),sp2=smoothstep(.58,.70,texture(uN,vec2(wp.x/210.+a.r*1.5,wp.z/70.+a.g)).r)*exp(-dist/9000.);
-     al=mix(al,mix(vec3(.36,.41,.45),vec3(.18,.27,.34),sp2)*(.80+.30*c.r),ei);
+     {float mr=bk.b+rn*.35,ra=smoothstep(.36,.50,mr)*(1.-smoothstep(.62,.92,mr)),st=smoothstep(.52,.66,texture(uN,wp.xz/760.+a.rb*.22).g);vec3 ic=mix(vec3(.385,.410,.425),vec3(.255,.315,.355),sp2*.62)*(.78+.34*c.r)*(.90+.20*b.g);ic=mix(ic,vec3(.175,.163,.148)*(.75+.5*c.g),clamp(ra*.62+st*.30,0.,.8)*(1.-smoothstep(2700.,3000.,h+240.)));al=mix(al,ic,smoothstep(.36,.56,mr+rn*.4)*(1.-smoothstep(.34,.5,steep)));}
      sn=max(.9*smoothstep(2700.,3320.,h+240.+(a.r-.5)*640.+(b.r-.5)*360.-n.z*520.)*(1.-smoothstep(.26,.44,steep+(b.r-.5)*.22)),ei*smoothstep(2780.,3120.,h+240.+(b.r-.5)*420.));
 #if ALP==1
      {float hm=h+240.+(a.r-.5)*520.+(b.r-.5)*380.-n.z*-300.;float fl=1.-smoothstep(.30,.52,steep+(b.r-.5)*.26+(c.r-.5)*.10);
